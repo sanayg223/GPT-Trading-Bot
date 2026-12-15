@@ -20,7 +20,7 @@ function runner() {
   });
 }
 let recent, pending;
-async function snapshot() {
+async function snapshot(hosted=false) {
   let issue="Set APCA_API_KEY_ID and APCA_API_SECRET_KEY for live updates.";
   if (Object.values(headers).every(Boolean)) {
     try {
@@ -32,11 +32,12 @@ async function snapshot() {
       issue="";
     } catch (error) {issue=error.message;}
   }
-  if (!recent) {try {recent=JSON.parse(await fs.readFile(local(".dashboard-snapshot.json"),"utf8"));} catch {}}
-  return {...recent, issue, running:await runner()};
+  if (!hosted && !recent) {try {recent=JSON.parse(await fs.readFile(local(".dashboard-snapshot.json"),"utf8"));} catch {}}
+  return {...recent, issue, running:hosted ? null : await runner()};
 }
 const routes={"/":["dashboard.html","text/html"],"/ui.js":["ui.js","text/javascript"],"/ui.css":["ui.css","text/css"]};
-http.createServer(async(req,res)=>{
+module.exports = {snapshot};
+if (require.main === module) http.createServer(async(req,res)=>{
   if (!["localhost:"+port,"127.0.0.1:"+port].includes(req.headers.host) || req.method!=="GET") {res.writeHead(403).end();return;}
   res.setHeader("Cache-Control","no-store");
   try {
