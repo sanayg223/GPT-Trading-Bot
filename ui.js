@@ -26,14 +26,20 @@ function chart(){
 }
 async function refresh(){
   try{
-    const response=await fetch("/api/status");if(!response.ok)throw Error();
+    const response=await fetch("/api/status");
+    if(response.status===401){
+      el("mode").textContent="Locked";el("notice").hidden=false;
+      const link=node("a","Sign in to view your account");link.href="/api/status?login=1";link.style.color="inherit";
+      el("notice").replaceChildren(link);return;
+    }
+    if(!response.ok)throw Error();
     const d=await response.json(), a=d.a;
     el("mode").textContent=d.issue?(a?"Saved snapshot":"Disconnected"):"Live · 10 sec";
     el("notice").hidden=!d.issue;el("notice").textContent=d.issue;
     const pnl=a?.equity!=null && a.last_equity!=null?Number(a.equity)-Number(a.last_equity):null;
     const cards=[["Daily account P/L",pnl],["Account equity",a?.equity],["Open position P/L",d.p?.reduce((s,p)=>s+Number(p.unrealized_pl),0)],["Buying power",a?.buying_power]];
     el("metrics").replaceChildren(...cards.map(([name,value])=>{const card=node("article",""),b=node("b",money(value));if(name.includes("P/L")&&value!=null)b.className=value<0?"loss":"gain";card.append(node("span",name),b);return card;}));
-    el("runner").textContent=d.running?"Active":"Idle";el("market").textContent=d.c?(d.c.is_open?"Open":"Closed"):"—";
+    el("runner").textContent=d.running==null?"Local status unavailable":d.running?"Active":"Idle";el("market").textContent=d.c?(d.c.is_open?"Open":"Closed"):"—";
     table("positions",["Symbol","Shares","Value","Open P/L"],(d.p||[]).map(p=>[p.symbol,p.qty,money(p.market_value),money(p.unrealized_pl)]),a?"No open positions.":"Awaiting account data.");
     table("orders",["Submitted","Symbol","Source","Side","Shares","Status"],(d.o||[]).map(o=>[time(o.submitted_at),o.symbol,/^orb-/.test(o.client_order_id)?"ORB bot":"Other",o.side,o.qty,o.status]),a?"No recent orders.":"Awaiting account data.");
     series=(d.h?.timestamp||[]).map((t,i)=>({t,v:d.h.equity?.[i]})).filter(p=>Number.isFinite(p.v)&&Number.isFinite(p.t));chart();
