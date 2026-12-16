@@ -23,7 +23,7 @@ async function bars(symbols, timeframe, start, end) {
     let token;
     do {
       const query = {symbols: symbols.slice(i, i+100).join(","), timeframe, start, end,
-        adjustment: "split", feed: "sip", limit: "10000"};
+        adjustment: "split", feed: "iex", limit: "10000"};
       if (token) query.page_token = token;
       const page = await api(data, "/stocks/bars", query);
       for (const [symbol, rows] of Object.entries(page.bars || {}))
@@ -122,7 +122,7 @@ async function run() {
       if (!closing) {
         const unseen=symbols.filter(s=>!state.attempted.includes(s) && !state.missed.includes(s));
         if (unseen.length) {
-          const snapshots=await api(data,"/stocks/snapshots",{symbols:unseen.join(","),feed:"sip"});
+          const snapshots=await api(data,"/stocks/snapshots",{symbols:unseen.join(","),feed:"iex"});
           const fresh=unseen.filter(s=>previous[s]===undefined);
           if (fresh.length) {
             const past=await bars(fresh,"1Min",session+"T14:35:00Z",new Date().toISOString());
